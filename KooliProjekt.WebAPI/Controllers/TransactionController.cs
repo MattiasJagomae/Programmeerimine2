@@ -7,11 +7,11 @@ namespace KooliProjekt.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class TransactionsController : ControllerBase
+    public class TransactionController : ApiControllerBase 
     {
         private readonly IMediator _mediator;
 
-        public TransactionsController(IMediator mediator)
+        public TransactionController(IMediator mediator)
         {
             _mediator = mediator;
         }
@@ -21,23 +21,20 @@ namespace KooliProjekt.WebAPI.Controllers
         {
             if (id <= 0)
             {
-                return NotFound();
+                return BadRequest();
             }
 
             var result = await _mediator.Send(new GetTransactionQuery { Id = id });
-            if (result == null)
-            {
-                return NotFound();
-            }
 
-            return Ok(result);
+            return Result(result); 
         }
 
         [HttpGet]
-        public async Task<IActionResult> List()
+        public async Task<IActionResult> List([FromQuery] GetTransactionListQuery query)
         {
-            var result = await _mediator.Send(new GetTransactionListQuery());
-            return Ok(result);
+            var result = await _mediator.Send(query);
+
+            return Result(result); 
         }
     }
 }

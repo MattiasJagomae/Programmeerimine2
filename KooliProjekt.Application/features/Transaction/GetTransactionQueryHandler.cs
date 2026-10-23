@@ -1,12 +1,14 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Dto;
+using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace KooliProjekt.Application.features.Transaction
 {
-    public class GetTransactionQueryHandler : IRequestHandler<GetTransactionQuery, KooliProjekt.Application.Data.Transaction>
+    public class GetTransactionQueryHandler : IRequestHandler<GetTransactionQuery, OperationResult<TransactionDto>>
     {
         private readonly ApplicationDbContext _context;
 
@@ -15,10 +17,24 @@ namespace KooliProjekt.Application.features.Transaction
             _context = context;
         }
 
-        public async Task<KooliProjekt.Application.Data.Transaction> Handle(GetTransactionQuery request, CancellationToken cancellationToken)
+        public async Task<OperationResult<TransactionDto>> Handle(GetTransactionQuery request, CancellationToken cancellationToken)
         {
-            return await _context.Transactions
-                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            var transaction = await _context.Transactions
+                .FirstOrDefaultAsync(t => t.Id == request.Id, cancellationToken);
+
+            if (transaction == null)
+            {
+                var failResult = new OperationResult<TransactionDto>();
+                failResult.AddError("Transaction not found");
+                return failResult;
+            }
+
+            var dto = new TransactionDto
+            {
+                Id = transaction.Id
+            };
+
+            return new OperationResult<TransactionDto>(dto);
         }
     }
 }
