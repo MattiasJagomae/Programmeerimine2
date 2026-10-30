@@ -1,7 +1,8 @@
-using KooliProjekt.Application.features.AssetMonthly;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using KooliProjekt.Application.features.AssetMonthly;
+using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
@@ -37,6 +38,21 @@ namespace KooliProjekt.WebAPI.Controllers
         public async Task<IActionResult> List()
         {
             var result = await _mediator.Send(new GetAssetMonthlyListQuery());
+            return Ok(result);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<OperationResult<int>>> Post([FromBody] SaveAssetMonthlyCommand command)
+        {
+            var result = await _mediator.Send(command);
+            return Ok(result);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<OperationResult<Unit>>> Delete(int id)
+        {
+            var command = new DeleteAssetMonthlyCommand { Id = id };
+            var result = await _mediator.Send(command);
             return Ok(result);
         }
     }
