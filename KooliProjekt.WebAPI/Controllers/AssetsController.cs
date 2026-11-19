@@ -1,11 +1,18 @@
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using System.IO;
 using System.Threading.Tasks;
+using MediatR;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using KooliProjekt.Application.features.Asset;
 using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
+    public class AddFileRequest
+    {
+        public IFormFile File { get; set; }
+    }
+
     [Route("api/[controller]")]
     [ApiController]
     public class AssetsController : ControllerBase
@@ -54,6 +61,54 @@ namespace KooliProjekt.WebAPI.Controllers
             var command = new DeleteAssetCommand { Id = id };
             var result = await _mediator.Send(command);
             return Ok(result);
+        }
+
+        [HttpPost("{id}/files")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> AddFile(int id, [FromForm] AddFileRequest request)
+        {
+            var command = new AddFileCommand { AssetId = id, File = request?.File };
+            var result = await _mediator.Send(command);
+            if (result?.Errors != null && result.Errors.Count > 0)
+            {
+                return BadRequest(result.Errors);
+            }
+
+            return Ok();
+        }
+
+        [HttpGet("{id}/files")]
+        public async Task<IActionResult> ListFiles(int id)
+        {
+            var query = new ListFilesQuery { AssetId = id };
+            var result = await _mediator.Send(query);
+            return Ok(result);
+        }
+
+        [HttpGet("{id}/files/{fileName}")]
+        public async Task<IActionResult> GetFile(int id, string fileName)
+        {
+            var query = new GetFileQuery { AssetId = id, FileName = fileName };
+            var stream = await _mediator.Send(query);
+            if (stream == null)
+            {
+                return NotFound();
+            }
+
+            return File(stream, "application/octet-stream", fileName);
+        }
+
+        [HttpDelete("{id}/files/{fileName}")]
+        public async Task<IActionResult> DeleteFile(int id, string fileName)
+        {
+            var command = new DeleteFileCommand { AssetId = id, FileName = fileName };
+            var result = await _mediator.Send(command);
+            if (result?.Errors != null && result.Errors.Count > 0)
+            {
+                return BadRequest(result.Errors);
+            }
+
+            return NoContent();
         }
     }
 }

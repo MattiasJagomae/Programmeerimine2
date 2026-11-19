@@ -1,13 +1,16 @@
 using System;
+using System.IO;
 using KooliProjekt.Application.Data;
-using KooliProjekt.Application.features.Transaction; 
+using KooliProjekt.Application.features.Transaction;
+using KooliProjekt.Application.Infrastructure.Files;
+using KooliProjekt.Application.Behaviors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
-using MediatR; 
+using MediatR;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,12 +18,16 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetTransactionQuery).Assembly));
-
+builder.Services.AddMediatR(cfg => {
+    cfg.RegisterServicesFromAssembly(typeof(GetTransactionQuery).Assembly);
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IFileClient, LocalFileClient>();
+builder.Services.AddScoped<FileStore>();
 
 var app = builder.Build();
 
