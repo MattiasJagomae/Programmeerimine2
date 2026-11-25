@@ -1,6 +1,6 @@
-using System.IO;
 using System.Threading.Tasks;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using KooliProjekt.Application.features.Asset;
@@ -13,9 +13,7 @@ namespace KooliProjekt.WebAPI.Controllers
         public IFormFile File { get; set; }
     }
 
-    [Route("api/[controller]")]
-    [ApiController]
-    public class AssetsController : ControllerBase
+    public class AssetsController : ApiControllerBase
     {
         private readonly IMediator _mediator;
 
@@ -48,6 +46,7 @@ namespace KooliProjekt.WebAPI.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<OperationResult<int>>> Post([FromBody] SaveAssetCommand command)
         {
@@ -55,6 +54,7 @@ namespace KooliProjekt.WebAPI.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<ActionResult<OperationResult<Unit>>> Delete(int id)
         {
@@ -63,6 +63,7 @@ namespace KooliProjekt.WebAPI.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id}/files")]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> AddFile(int id, [FromForm] AddFileRequest request)
@@ -98,6 +99,7 @@ namespace KooliProjekt.WebAPI.Controllers
             return File(stream, "application/octet-stream", fileName);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}/files/{fileName}")]
         public async Task<IActionResult> DeleteFile(int id, string fileName)
         {

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using KooliProjekt.Application.Authentication;
 
 namespace KooliProjekt.Application.Data
 {
@@ -8,6 +9,8 @@ namespace KooliProjekt.Application.Data
     {
         public static void Generate(ApplicationDbContext context)
         {
+            SeedUsers(context);
+
             // Kontrollime andmete olemasolu EF Core Set<T>() abil, 
             // et me ei vajaks ApplicationDbContext-is eraldi DbSet omadusi.
             if (context.Set<Portfolio>().Any() ||
@@ -26,6 +29,35 @@ namespace KooliProjekt.Application.Data
             SeedTransactions(context);
             SeedCashFlows(context);
             SeedAssetMonthlies(context);
+        }
+
+        private static void SeedUsers(ApplicationDbContext context)
+        {
+            if (context.Set<User>().Any())
+            {
+                return;
+            }
+
+            List<User> kasutajad = new List<User>();
+
+            for (int i = 1; i <= 35; i++)
+            {
+                User kasutaja = new User
+                {
+                    FirstName = "Mattias" + i,
+                    LastName = "Tamm" + i,
+                    Email = "mattias" + i + "@example.com",
+                    PhoneNumber = "555000" + i,
+                    UserName = "mattias" + i,
+                    PasswordHash = PasswordHelper.Hash("1234"),
+                    IsAdmin = i == 1
+                };
+
+                kasutajad.Add(kasutaja);
+            }
+
+            context.Set<User>().AddRange(kasutajad);
+            context.SaveChanges();
         }
 
         private static void SeedAssetClasses(ApplicationDbContext context)

@@ -10,6 +10,7 @@ namespace KooliProjekt.Application.features.Asset
     {
         public int Id { get; set; }
         public string Name { get; set; }
+        public int AssetClassId { get; set; }
     }
 
     public class SaveAssetCommandHandler : IRequestHandler<SaveAssetCommand, OperationResult<int>>
@@ -42,6 +43,7 @@ namespace KooliProjekt.Application.features.Asset
             }
 
             entity.Name = request.Name;
+            entity.AssetClassId = request.AssetClassId;
             await _context.SaveChangesAsync(cancellationToken);
 
             var result = new OperationResult<int>();
