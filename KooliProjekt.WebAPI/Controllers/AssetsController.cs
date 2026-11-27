@@ -13,7 +13,7 @@ namespace KooliProjekt.WebAPI.Controllers
         public IFormFile File { get; set; }
     }
 
-    public class AssetsController : ApiControllerBase
+    public class AssetsController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

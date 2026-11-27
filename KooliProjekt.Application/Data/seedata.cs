@@ -45,7 +45,7 @@ namespace KooliProjekt.Application.Data
                 User kasutaja = new User
                 {
                     FirstName = "Mattias" + i,
-                    LastName = "Tamm" + i,
+                    LastName = "Jagomae" + i,
                     Email = "mattias" + i + "@example.com",
                     PhoneNumber = "555000" + i,
                     UserName = "mattias" + i,

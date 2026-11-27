@@ -8,7 +8,7 @@ namespace KooliProjekt.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class CashFlowsController : ControllerBase
+    public class CashFlowsController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace KooliProjekt.Application.Data
 {
@@ -15,6 +14,8 @@ namespace KooliProjekt.Application.Data
         public decimal InitialValue { get; set; }
 
         public decimal CurrentValue { get; set; }
+
+        public string UserId { get; set; }
 
         public ICollection<Transaction> Transactions { get; set; }
             = new List<Transaction>();

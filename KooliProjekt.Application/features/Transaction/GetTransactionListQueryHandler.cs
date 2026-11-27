@@ -21,7 +21,15 @@ namespace KooliProjekt.Application.features.Transaction
 
         public async Task<OperationResult<PagedResult<TransactionDto>>> Handle(GetTransactionListQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Transactions.AsQueryable();
+            var query = _context.Transactions
+                .Include(t => t.Portfolio)
+                .Include(t => t.Asset)
+                .AsQueryable();
+
+            if (!string.IsNullOrEmpty(request.UserId))
+            {
+                query = query.Where(t => t.Portfolio.UserId == request.UserId);
+            }
 
             int page = request.Page < 1 ? 1 : request.Page;
             int pageSize = request.PageSize < 1 ? 10 : request.PageSize;
@@ -33,8 +41,15 @@ namespace KooliProjekt.Application.features.Transaction
                 .Take(pageSize)
                 .Select(t => new TransactionDto
                 {
-                    Id = t.Id
-                   
+                    Id = t.Id,
+                    PortfolioId = t.PortfolioId,
+                    PortfolioName = t.Portfolio != null ? t.Portfolio.Name : string.Empty,
+                    AssetName = t.Asset != null ? t.Asset.Name : string.Empty,
+                    Date = t.Date,
+                    Type = t.Type,
+                    Quantity = t.Quantity,
+                    UnitPrice = t.UnitPrice,
+                    Total = t.Total
                 })
                 .ToListAsync(cancellationToken);
 
