@@ -11,8 +11,7 @@ namespace KooliProjekt.Application.Data
         {
             SeedUsers(context);
 
-            // Kontrollime andmete olemasolu EF Core Set<T>() abil, 
-            // et me ei vajaks ApplicationDbContext-is eraldi DbSet omadusi.
+            
             if (context.Set<Portfolio>().Any() ||
                 context.Set<Asset>().Any() ||
                 context.Set<AssetClass>().Any() ||

@@ -9,16 +9,16 @@ using KooliProjekt.Application.Data;
 
 namespace KooliProjekt.Application.Features.Public.GetMyTransactions
 {
-    public record GetMyTransactionsQuery(string UserId, int Page, int PageSize) : IRequest<PagedResult<TransactionDto>>;
+    public record GetMyTransactionsQuery(string UserId, int Page = 1, int PageSize = 10) : IRequest<PagedResult<TransactionDto>>;
 
     public class TransactionDto
     {
         public int Id { get; set; }
         public int PortfolioId { get; set; }
-        public string PortfolioName { get; set; }
-        public string AssetName { get; set; }
+        public string PortfolioName { get; set; } = string.Empty;
+        public string AssetName { get; set; } = string.Empty;
         public DateTime Date { get; set; }
-        public string Type { get; set; }
+        public string Type { get; set; } = string.Empty;
         public decimal Quantity { get; set; }
         public decimal UnitPrice { get; set; }
         public decimal Total => Quantity * UnitPrice;
@@ -43,17 +43,23 @@ namespace KooliProjekt.Application.Features.Public.GetMyTransactions
 
         public async Task<PagedResult<TransactionDto>> Handle(GetMyTransactionsQuery request, CancellationToken cancellationToken)
         {
-          
+            int page = request.Page < 1 ? 1 : request.Page;
+            int pageSize = request.PageSize < 1 ? 10 : request.PageSize;
+
             var query = _context.Transactions
+                .AsNoTracking()
                 .Include(t => t.Portfolio)
                 .Include(t => t.Asset)
-                .Where(t => t.Portfolio != null && t.Portfolio.UserId == request.UserId);
+                .Where(t => !string.IsNullOrWhiteSpace(request.UserId)
+                            && t.Portfolio != null
+                            && t.Portfolio.UserId == request.UserId);
 
             int totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
-                .Skip((request.Page - 1) * request.PageSize)
-                .Take(request.PageSize)
+                .OrderByDescending(t => t.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(t => new TransactionDto
                 {
                     Id = t.Id,
@@ -69,8 +75,8 @@ namespace KooliProjekt.Application.Features.Public.GetMyTransactions
 
             return new PagedResult<TransactionDto>
             {
-                Page = request.Page,
-                PageSize = request.PageSize,
+                Page = page,
+                PageSize = pageSize,
                 TotalCount = totalCount,
                 Results = items
             };
