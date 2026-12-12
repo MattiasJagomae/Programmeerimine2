@@ -3,22 +3,24 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
     public class GetMyPortfoliosQueryHandler : IRequestHandler<GetMyPortfoliosQuery, OperationResult<List<PortfolioDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IPortfolioRepository _portfolioRepository;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public GetMyPortfoliosQueryHandler(ApplicationDbContext context, IHttpContextAccessor httpContextAccessor)
+        public GetMyPortfoliosQueryHandler(
+            IPortfolioRepository portfolioRepository,
+            IHttpContextAccessor httpContextAccessor)
         {
-            _context = context;
+            _portfolioRepository = portfolioRepository;
             _httpContextAccessor = httpContextAccessor;
         }
 
@@ -33,17 +35,21 @@ namespace KooliProjekt.Application.Features.Public
                 return result;
             }
 
-            // Kui Portfolio.UserId on int, kasuta: int.TryParse(userId, out var uid) ja p.UserId == uid
-            result.Value = await _context.Portfolios
-                .AsNoTracking()
-                .Where(p => p.UserId.ToString() == userId)
+            var portfolios = await _portfolioRepository.GetAllAsync(cancellationToken);
+
+            result.Value = portfolios
+                .Where(p => p.UserId == userId)
                 .OrderBy(p => p.Id)
                 .Select(p => new PortfolioDto
                 {
                     Id = p.Id,
-                    Name = p.Name
+                    Name = p.Name,
+                    StartDate = p.StartDate,
+                    InitialValue = p.InitialValue,
+                    CurrentValue = p.CurrentValue,
+                    UserId = p.UserId
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return result;
         }

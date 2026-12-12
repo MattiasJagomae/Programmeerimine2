@@ -4,25 +4,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.Dto;
 
 namespace KooliProjekt.Application.Features.Public.GetMyTransactions
 {
     public record GetMyTransactionsQuery(string UserId, int Page = 1, int PageSize = 10) : IRequest<PagedResult<TransactionDto>>;
-
-    public class TransactionDto
-    {
-        public int Id { get; set; }
-        public int PortfolioId { get; set; }
-        public string PortfolioName { get; set; } = string.Empty;
-        public string AssetName { get; set; } = string.Empty;
-        public DateTime Date { get; set; }
-        public string Type { get; set; } = string.Empty;
-        public decimal Quantity { get; set; }
-        public decimal UnitPrice { get; set; }
-        public decimal Total => Quantity * UnitPrice;
-    }
 
     public class PagedResult<T>
     {
@@ -34,11 +21,11 @@ namespace KooliProjekt.Application.Features.Public.GetMyTransactions
 
     public class GetMyTransactionsQueryHandler : IRequestHandler<GetMyTransactionsQuery, PagedResult<TransactionDto>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ITransactionRepository _transactionRepository;
 
-        public GetMyTransactionsQueryHandler(ApplicationDbContext context)
+        public GetMyTransactionsQueryHandler(ITransactionRepository transactionRepository)
         {
-            _context = context;
+            _transactionRepository = transactionRepository;
         }
 
         public async Task<PagedResult<TransactionDto>> Handle(GetMyTransactionsQuery request, CancellationToken cancellationToken)
@@ -46,18 +33,18 @@ namespace KooliProjekt.Application.Features.Public.GetMyTransactions
             int page = request.Page < 1 ? 1 : request.Page;
             int pageSize = request.PageSize < 1 ? 10 : request.PageSize;
 
-            var query = _context.Transactions
-                .AsNoTracking()
-                .Include(t => t.Portfolio)
-                .Include(t => t.Asset)
+            var allTransactions = await _transactionRepository.GetAllAsync(cancellationToken);
+
+            var filtered = allTransactions
                 .Where(t => !string.IsNullOrWhiteSpace(request.UserId)
                             && t.Portfolio != null
-                            && t.Portfolio.UserId == request.UserId);
-
-            int totalCount = await query.CountAsync(cancellationToken);
-
-            var items = await query
+                            && t.Portfolio.UserId == request.UserId)
                 .OrderByDescending(t => t.Id)
+                .ToList();
+
+            int totalCount = filtered.Count;
+
+            var items = filtered
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(t => new TransactionDto
@@ -69,9 +56,10 @@ namespace KooliProjekt.Application.Features.Public.GetMyTransactions
                     Date = t.Date,
                     Type = t.Type,
                     Quantity = t.Quantity,
-                    UnitPrice = t.UnitPrice
+                    UnitPrice = t.UnitPrice,
+                    Total = t.Total
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return new PagedResult<TransactionDto>
             {

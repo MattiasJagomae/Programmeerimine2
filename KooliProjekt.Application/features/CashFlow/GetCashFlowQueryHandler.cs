@@ -1,24 +1,37 @@
 ﻿using MediatR;
-using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.DTOs;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace KooliProjekt.Application.features.CashFlow
 {
-    public class GetCashFlowQueryHandler : IRequestHandler<GetCashFlowQuery, KooliProjekt.Application.Data.CashFlow>
+    public class GetCashFlowQueryHandler : IRequestHandler<GetCashFlowQuery, CashFlowDto>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ICashFlowRepository _cashFlowRepository;
 
-        public GetCashFlowQueryHandler(ApplicationDbContext context)
+        public GetCashFlowQueryHandler(ICashFlowRepository cashFlowRepository)
         {
-            _context = context;
+            _cashFlowRepository = cashFlowRepository;
         }
 
-        public async Task<KooliProjekt.Application.Data.CashFlow> Handle(GetCashFlowQuery request, CancellationToken cancellationToken)
+        public async Task<CashFlowDto> Handle(GetCashFlowQuery request, CancellationToken cancellationToken)
         {
-            return await _context.CashFlows
-                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            var entity = await _cashFlowRepository.GetByIdAsync(request.Id, cancellationToken);
+            if (entity == null)
+            {
+                return null;
+            }
+
+            return new CashFlowDto
+            {
+                Id = entity.Id,
+                PortfolioId = entity.PortfolioId,
+                Date = entity.Date,
+                Amount = entity.Amount,
+                Type = entity.Type,
+                Description = entity.Description
+            };
         }
     }
 }

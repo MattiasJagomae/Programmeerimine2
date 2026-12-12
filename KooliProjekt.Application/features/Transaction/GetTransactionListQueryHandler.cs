@@ -1,9 +1,8 @@
 ﻿using MediatR;
-using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
-using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Infrastructure.Paging;
+using KooliProjekt.Application.Infrastructure.Results;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,31 +11,31 @@ namespace KooliProjekt.Application.features.Transaction
 {
     public class GetTransactionListQueryHandler : IRequestHandler<GetTransactionListQuery, OperationResult<PagedResult<TransactionDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ITransactionRepository _transactionRepository;
 
-        public GetTransactionListQueryHandler(ApplicationDbContext context)
+        public GetTransactionListQueryHandler(ITransactionRepository transactionRepository)
         {
-            _context = context;
+            _transactionRepository = transactionRepository;
         }
 
         public async Task<OperationResult<PagedResult<TransactionDto>>> Handle(GetTransactionListQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Transactions
-                .Include(t => t.Portfolio)
-                .Include(t => t.Asset)
-                .AsQueryable();
+            var allTransactions = await _transactionRepository.GetAllAsync(cancellationToken);
+
+            var filtered = allTransactions.AsEnumerable();
 
             if (!string.IsNullOrEmpty(request.UserId))
             {
-                query = query.Where(t => t.Portfolio.UserId == request.UserId);
+                filtered = filtered.Where(t => t.Portfolio != null && t.Portfolio.UserId == request.UserId);
             }
+
+            var ordered = filtered.ToList();
+            int totalCount = ordered.Count;
 
             int page = request.Page < 1 ? 1 : request.Page;
             int pageSize = request.PageSize < 1 ? 10 : request.PageSize;
 
-            int totalCount = await query.CountAsync(cancellationToken);
-
-            var items = await query
+            var items = ordered
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(t => new TransactionDto
@@ -51,7 +50,7 @@ namespace KooliProjekt.Application.features.Transaction
                     UnitPrice = t.UnitPrice,
                     Total = t.Total
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             var pagedResult = new PagedResult<TransactionDto>
             {

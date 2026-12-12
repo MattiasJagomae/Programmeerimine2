@@ -1,22 +1,26 @@
 ﻿using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
     public class CompleteMyTransactionCommandHandler : IRequestHandler<CompleteMyTransactionCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ITransactionRepository _transactionRepository;
+        private readonly IPortfolioRepository _portfolioRepository;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public CompleteMyTransactionCommandHandler(ApplicationDbContext context, IHttpContextAccessor httpContextAccessor)
+        public CompleteMyTransactionCommandHandler(
+            ITransactionRepository transactionRepository,
+            IPortfolioRepository portfolioRepository,
+            IHttpContextAccessor httpContextAccessor)
         {
-            _context = context;
+            _transactionRepository = transactionRepository;
+            _portfolioRepository = portfolioRepository;
             _httpContextAccessor = httpContextAccessor;
         }
 
@@ -31,26 +35,22 @@ namespace KooliProjekt.Application.Features.Public
                 return result;
             }
 
-            var transaction = await _context.Transactions
-                .Include(t => t.Portfolio)
-                .FirstOrDefaultAsync(t => t.Id == request.Id, cancellationToken);
-
+            var transaction = await _transactionRepository.GetByIdAsync(request.Id, cancellationToken);
             if (transaction == null)
             {
                 result.AddError("Tehingut ei leitud.");
                 return result;
             }
 
-            // Kontrolli omandiõigust (kas portfelli UserId või tehingu UserId klapib)
-            var ownerId = transaction.Portfolio?.UserId.ToString();
+            var portfolio = transaction.Portfolio ?? await _portfolioRepository.GetByIdAsync(transaction.PortfolioId, cancellationToken);
+            var ownerId = portfolio?.UserId;
             if (string.IsNullOrWhiteSpace(ownerId) || ownerId != userId)
             {
                 result.AddError("Sul ei ole õigust seda tehingut lõpetada.");
                 return result;
             }
 
-            // Kui Transaction-il on olek/staatus (nt IsCompleted või Status), uuenda siin.
-            await _context.SaveChangesAsync(cancellationToken);
+            await _transactionRepository.UpdateAsync(transaction, saveChanges: true, cancellationToken);
 
             result.Value = transaction.Id;
             return result;

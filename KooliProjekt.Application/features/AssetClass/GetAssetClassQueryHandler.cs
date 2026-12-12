@@ -1,24 +1,35 @@
-﻿using MediatR;
-using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
+using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.DTOs;
+using MediatR;
 
 namespace KooliProjekt.Application.features.AssetClass
 {
-    public class GetAssetClassQueryHandler : IRequestHandler<GetAssetClassQuery, KooliProjekt.Application.Data.AssetClass>
+    public class GetAssetClassQueryHandler : IRequestHandler<GetAssetClassQuery, AssetClassDto>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IAssetClassRepository _assetClassRepository;
 
-        public GetAssetClassQueryHandler(ApplicationDbContext context)
+        public GetAssetClassQueryHandler(IAssetClassRepository assetClassRepository)
         {
-            _context = context;
+            _assetClassRepository = assetClassRepository;
         }
 
-        public async Task<KooliProjekt.Application.Data.AssetClass> Handle(GetAssetClassQuery request, CancellationToken cancellationToken)
+        public async Task<AssetClassDto> Handle(GetAssetClassQuery request, CancellationToken cancellationToken)
         {
-            return await _context.AssetClasses
-                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            var entity = await _assetClassRepository.GetByIdAsync(request.Id, cancellationToken);
+
+            if (entity == null)
+            {
+                return null;
+            }
+
+            return new AssetClassDto
+            {
+                Id = entity.Id,
+                Name = entity.Name,
+                Description = entity.Description
+            };
         }
     }
 }

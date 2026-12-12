@@ -1,22 +1,26 @@
-﻿using System.Security.Claims;
+﻿using System;
+using System.Linq;
+using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
     public class CreateMyPortfolioCommandHandler : IRequestHandler<CreateMyPortfolioCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IPortfolioRepository _portfolioRepository;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public CreateMyPortfolioCommandHandler(ApplicationDbContext context, IHttpContextAccessor httpContextAccessor)
+        public CreateMyPortfolioCommandHandler(
+            IPortfolioRepository portfolioRepository,
+            IHttpContextAccessor httpContextAccessor)
         {
-            _context = context;
+            _portfolioRepository = portfolioRepository;
             _httpContextAccessor = httpContextAccessor;
         }
 
@@ -37,8 +41,9 @@ namespace KooliProjekt.Application.Features.Public
                 return result;
             }
 
-            var exists = await _context.Portfolios
-                .AnyAsync(p => p.Name == request.Name, cancellationToken);
+            var trimmedName = request.Name.Trim();
+            var allPortfolios = await _portfolioRepository.GetAllAsync(cancellationToken);
+            var exists = allPortfolios.Any(p => p.Name == trimmedName);
 
             if (exists)
             {
@@ -48,11 +53,12 @@ namespace KooliProjekt.Application.Features.Public
 
             var portfolio = new Portfolio
             {
-                Name = request.Name.Trim()
+                Name = trimmedName,
+                StartDate = DateTime.UtcNow,
+                UserId = userId
             };
 
-            _context.Portfolios.Add(portfolio);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _portfolioRepository.AddAsync(portfolio, saveChanges: true, cancellationToken);
 
             result.Value = portfolio.Id;
             return result;

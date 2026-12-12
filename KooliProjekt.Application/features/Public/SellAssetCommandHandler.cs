@@ -4,21 +4,26 @@ using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
     public class SellAssetCommandHandler : IRequestHandler<SellAssetCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IPortfolioRepository _portfolioRepository;
+        private readonly ITransactionRepository _transactionRepository;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public SellAssetCommandHandler(ApplicationDbContext context, IHttpContextAccessor httpContextAccessor)
+        public SellAssetCommandHandler(
+            IPortfolioRepository portfolioRepository,
+            ITransactionRepository transactionRepository,
+            IHttpContextAccessor httpContextAccessor)
         {
-            _context = context;
+            _portfolioRepository = portfolioRepository;
+            _transactionRepository = transactionRepository;
             _httpContextAccessor = httpContextAccessor;
         }
 
@@ -39,18 +44,23 @@ namespace KooliProjekt.Application.Features.Public
                 return result;
             }
 
-            var portfolioExists = await _context.Portfolios
-                .AnyAsync(p => p.Id == request.PortfolioId, cancellationToken);
-
-            if (!portfolioExists)
+            var portfolio = await _portfolioRepository.GetByIdAsync(request.PortfolioId, cancellationToken);
+            if (portfolio == null)
             {
                 result.AddError("Portfelli ei leitud.");
                 return result;
             }
 
-            var currentQuantity = await _context.Transactions
+            if (!string.IsNullOrWhiteSpace(portfolio.UserId) && portfolio.UserId != userId)
+            {
+                result.AddError("Sul ei ole õigust sellest portfellist vara müüa.");
+                return result;
+            }
+
+            var transactions = await _transactionRepository.GetAllAsync(cancellationToken);
+            var currentQuantity = transactions
                 .Where(t => t.PortfolioId == request.PortfolioId && t.AssetId == request.AssetId)
-                .SumAsync(t => (decimal?)t.Quantity, cancellationToken) ?? 0m;
+                .Sum(t => t.Quantity);
 
             if (currentQuantity < request.Quantity)
             {
@@ -62,11 +72,12 @@ namespace KooliProjekt.Application.Features.Public
             {
                 PortfolioId = request.PortfolioId,
                 AssetId = request.AssetId,
+                Date = DateTime.UtcNow,
+                Type = "Sell",
                 Quantity = -Math.Abs(request.Quantity)
             };
 
-            _context.Transactions.Add(transaction);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _transactionRepository.AddAsync(transaction, saveChanges: true, cancellationToken);
 
             result.Value = transaction.Id;
             return result;

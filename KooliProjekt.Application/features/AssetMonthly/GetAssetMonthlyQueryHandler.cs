@@ -1,24 +1,39 @@
-﻿using MediatR;
-using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
+using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.Dto;
+using MediatR;
 
 namespace KooliProjekt.Application.features.AssetMonthly
 {
-    public class GetAssetMonthlyQueryHandler : IRequestHandler<GetAssetMonthlyQuery, KooliProjekt.Application.Data.AssetMonthly>
+    public class GetAssetMonthlyQueryHandler : IRequestHandler<GetAssetMonthlyQuery, AssetMonthlyDto>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IAssetMonthlyRepository _assetMonthlyRepository;
 
-        public GetAssetMonthlyQueryHandler(ApplicationDbContext context)
+        public GetAssetMonthlyQueryHandler(IAssetMonthlyRepository assetMonthlyRepository)
         {
-            _context = context;
+            _assetMonthlyRepository = assetMonthlyRepository;
         }
 
-        public async Task<KooliProjekt.Application.Data.AssetMonthly> Handle(GetAssetMonthlyQuery request, CancellationToken cancellationToken)
+        public async Task<AssetMonthlyDto> Handle(GetAssetMonthlyQuery request, CancellationToken cancellationToken)
         {
-            return await _context.AssetMonthlies
-                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            var entity = await _assetMonthlyRepository.GetByIdAsync(request.Id, cancellationToken);
+            if (entity == null)
+            {
+                return null;
+            }
+
+            return new AssetMonthlyDto
+            {
+                Id = entity.Id,
+                PortfolioId = entity.PortfolioId,
+                AssetId = entity.AssetId,
+                Year = entity.Year,
+                Month = entity.Month,
+                Quantity = entity.Quantity,
+                Value = entity.Value,
+                UnitValue = entity.UnitValue
+            };
         }
     }
 }

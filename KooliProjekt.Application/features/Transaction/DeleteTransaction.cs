@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.Application.features.Transaction
@@ -13,16 +13,16 @@ namespace KooliProjekt.Application.features.Transaction
 
     public class DeleteTransactionCommandHandler : IRequestHandler<DeleteTransactionCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ITransactionRepository _transactionRepository;
 
-        public DeleteTransactionCommandHandler(ApplicationDbContext context)
+        public DeleteTransactionCommandHandler(ITransactionRepository transactionRepository)
         {
-            _context = context;
+            _transactionRepository = transactionRepository;
         }
 
         public async Task<OperationResult> Handle(DeleteTransactionCommand request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Transactions.FindAsync(new object[] { request.Id }, cancellationToken);
+            var entity = await _transactionRepository.GetByIdAsync(request.Id, cancellationToken);
             if (entity == null)
             {
                 var res = new OperationResult();
@@ -30,8 +30,7 @@ namespace KooliProjekt.Application.features.Transaction
                 return res;
             }
 
-            _context.Transactions.Remove(entity);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _transactionRepository.DeleteAsync(entity, saveChanges: true, cancellationToken);
 
             return new OperationResult();
         }

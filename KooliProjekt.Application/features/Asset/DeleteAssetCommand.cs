@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.Application.features.Asset
@@ -13,16 +13,16 @@ namespace KooliProjekt.Application.features.Asset
 
     public class DeleteAssetCommandHandler : IRequestHandler<DeleteAssetCommand, OperationResult<Unit>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IAssetRepository _assetRepository;
 
-        public DeleteAssetCommandHandler(ApplicationDbContext context)
+        public DeleteAssetCommandHandler(IAssetRepository assetRepository)
         {
-            _context = context;
+            _assetRepository = assetRepository;
         }
 
         public async Task<OperationResult<Unit>> Handle(DeleteAssetCommand request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Assets.FindAsync(new object[] { request.Id }, cancellationToken);
+            var entity = await _assetRepository.GetByIdAsync(request.Id, cancellationToken);
             if (entity == null)
             {
                 var res = new OperationResult<Unit>();
@@ -30,8 +30,7 @@ namespace KooliProjekt.Application.features.Asset
                 return res;
             }
 
-            _context.Assets.Remove(entity);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _assetRepository.DeleteAsync(entity, saveChanges: true, cancellationToken);
 
             var result = new OperationResult<Unit>();
             result.Value = Unit.Value;

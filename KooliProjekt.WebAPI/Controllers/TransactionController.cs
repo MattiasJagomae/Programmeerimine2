@@ -2,7 +2,6 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using KooliProjekt.Application.features.Transaction;
-using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
@@ -26,12 +25,12 @@ namespace KooliProjekt.WebAPI.Controllers
             }
 
             var result = await _mediator.Send(new GetTransactionQuery { Id = id });
-            if (result == null)
+            if (result == null || result.HasErrors || result.Value == null)
             {
                 return NotFound();
             }
 
-            return Ok(result);
+            return Ok(result.Value);
         }
 
         [HttpGet]

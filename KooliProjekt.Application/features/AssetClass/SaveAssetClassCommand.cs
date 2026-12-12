@@ -2,6 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.Application.features.AssetClass
@@ -10,15 +11,16 @@ namespace KooliProjekt.Application.features.AssetClass
     {
         public int Id { get; set; }
         public string Name { get; set; }
+        public string Description { get; set; }
     }
 
     public class SaveAssetClassCommandHandler : IRequestHandler<SaveAssetClassCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IAssetClassRepository _assetClassRepository;
 
-        public SaveAssetClassCommandHandler(ApplicationDbContext context)
+        public SaveAssetClassCommandHandler(IAssetClassRepository assetClassRepository)
         {
-            _context = context;
+            _assetClassRepository = assetClassRepository;
         }
 
         public async Task<OperationResult<int>> Handle(SaveAssetClassCommand request, CancellationToken cancellationToken)
@@ -27,22 +29,28 @@ namespace KooliProjekt.Application.features.AssetClass
 
             if (request.Id == 0)
             {
-                entity = new Data.AssetClass();
-                _context.AssetClasses.Add(entity);
+                entity = new Data.AssetClass
+                {
+                    Name = request.Name,
+                    Description = request.Description
+                };
+
+                await _assetClassRepository.AddAsync(entity, saveChanges: true, cancellationToken);
             }
             else
             {
-                entity = await _context.AssetClasses.FindAsync(new object[] { request.Id }, cancellationToken);
+                entity = await _assetClassRepository.GetByIdAsync(request.Id, cancellationToken);
                 if (entity == null)
                 {
                     var res = new OperationResult<int>();
                     res.AddError("Varaklassi ei leitud.");
                     return res;
                 }
-            }
 
-            entity.Name = request.Name;
-            await _context.SaveChangesAsync(cancellationToken);
+                entity.Name = request.Name;
+                entity.Description = request.Description;
+                await _assetClassRepository.UpdateAsync(entity, saveChanges: true, cancellationToken);
+            }
 
             var result = new OperationResult<int>();
             result.Value = entity.Id;

@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.Application.features.AssetMonthly
@@ -13,16 +13,16 @@ namespace KooliProjekt.Application.features.AssetMonthly
 
     public class DeleteAssetMonthlyCommandHandler : IRequestHandler<DeleteAssetMonthlyCommand, OperationResult<Unit>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IAssetMonthlyRepository _assetMonthlyRepository;
 
-        public DeleteAssetMonthlyCommandHandler(ApplicationDbContext context)
+        public DeleteAssetMonthlyCommandHandler(IAssetMonthlyRepository assetMonthlyRepository)
         {
-            _context = context;
+            _assetMonthlyRepository = assetMonthlyRepository;
         }
 
         public async Task<OperationResult<Unit>> Handle(DeleteAssetMonthlyCommand request, CancellationToken cancellationToken)
         {
-            var entity = await _context.AssetMonthlies.FindAsync(new object[] { request.Id }, cancellationToken);
+            var entity = await _assetMonthlyRepository.GetByIdAsync(request.Id, cancellationToken);
             if (entity == null)
             {
                 var res = new OperationResult<Unit>();
@@ -30,8 +30,7 @@ namespace KooliProjekt.Application.features.AssetMonthly
                 return res;
             }
 
-            _context.AssetMonthlies.Remove(entity);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _assetMonthlyRepository.DeleteAsync(entity, saveChanges: true, cancellationToken);
 
             var result = new OperationResult<Unit>();
             result.Value = Unit.Value;

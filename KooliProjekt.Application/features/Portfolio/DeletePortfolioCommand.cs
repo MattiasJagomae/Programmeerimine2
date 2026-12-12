@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 
 namespace KooliProjekt.Application.features.Portfolio
@@ -13,16 +13,16 @@ namespace KooliProjekt.Application.features.Portfolio
 
     public class DeletePortfolioCommandHandler : IRequestHandler<DeletePortfolioCommand, OperationResult<Unit>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IPortfolioRepository _portfolioRepository;
 
-        public DeletePortfolioCommandHandler(ApplicationDbContext context)
+        public DeletePortfolioCommandHandler(IPortfolioRepository portfolioRepository)
         {
-            _context = context;
+            _portfolioRepository = portfolioRepository;
         }
 
         public async Task<OperationResult<Unit>> Handle(DeletePortfolioCommand request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Portfolios.FindAsync(new object[] { request.Id }, cancellationToken);
+            var entity = await _portfolioRepository.GetByIdAsync(request.Id, cancellationToken);
             if (entity == null)
             {
                 var res = new OperationResult<Unit>();
@@ -30,8 +30,7 @@ namespace KooliProjekt.Application.features.Portfolio
                 return res;
             }
 
-            _context.Portfolios.Remove(entity);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _portfolioRepository.DeleteAsync(entity, saveChanges: true, cancellationToken);
 
             var result = new OperationResult<Unit>();
             result.Value = Unit.Value;

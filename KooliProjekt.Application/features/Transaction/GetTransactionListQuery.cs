@@ -9,6 +9,6 @@ namespace KooliProjekt.Application.features.Transaction
     {
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 10;
-        public string UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
     }
 }

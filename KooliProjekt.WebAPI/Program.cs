@@ -6,6 +6,7 @@ using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Features.Authentication;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.Application.Behaviors;
+using KooliProjekt.Application.Data.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,7 @@ using MediatR;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -72,7 +74,6 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy =>
@@ -81,6 +82,16 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.AddScoped<IFileClient, LocalFileClient>();
 builder.Services.AddScoped<FileStore>();
+
+builder.Services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
+builder.Services.AddScoped<IAssetRepository, AssetRepository>();
+builder.Services.AddScoped<IAssetClassRepository, AssetClassRepository>();
+builder.Services.AddScoped<IAssetMonthlyRepository, AssetMonthlyRepository>();
+builder.Services.AddScoped<ICashFlowRepository, CashFlowRepository>();
+builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
+builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 

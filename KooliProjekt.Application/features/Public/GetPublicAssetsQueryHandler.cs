@@ -2,34 +2,42 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.DTOs;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
-    public class GetPublicAssetsQueryHandler : IRequestHandler<GetPublicAssetsQuery, OperationResult<List<PublicAssetDto>>>
+    public class GetPublicAssetsQueryHandler : IRequestHandler<GetPublicAssetsQuery, OperationResult<List<AssetDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IAssetRepository _assetRepository;
 
-        public GetPublicAssetsQueryHandler(ApplicationDbContext context)
+        public GetPublicAssetsQueryHandler(IAssetRepository assetRepository)
         {
-            _context = context;
+            _assetRepository = assetRepository;
         }
 
-        public async Task<OperationResult<List<PublicAssetDto>>> Handle(GetPublicAssetsQuery request, CancellationToken cancellationToken)
+        public async Task<OperationResult<List<AssetDto>>> Handle(GetPublicAssetsQuery request, CancellationToken cancellationToken)
         {
-            var result = new OperationResult<List<PublicAssetDto>>();
+            var result = new OperationResult<List<AssetDto>>();
 
-            result.Value = await _context.Assets
+            var assets = await _assetRepository.GetAllAsync(cancellationToken);
+
+            result.Value = assets
                 .OrderBy(a => a.Id)
-                .Select(a => new PublicAssetDto
+                .Select(a => new AssetDto
                 {
                     Id = a.Id,
-                    Name = a.Name
+                    Name = a.Name,
+                    Description = a.Description,
+                    Symbol = a.Symbol,
+                    Currency = a.Currency,
+                    AssetClassId = a.AssetClassId,
+                    AssetClassName = a.AssetClass != null ? a.AssetClass.Name : string.Empty,
+                    IsActive = a.IsActive
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return result;
         }
