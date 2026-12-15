@@ -30,9 +30,9 @@ namespace KooliProjekt.WebAPI.Controllers
 
         [AllowAnonymous]
         [HttpGet("assets")]
-        public async Task<IActionResult> GetPublicAssets()
+        public async Task<IActionResult> GetPublicAssets([FromQuery] GetPublicAssetsQuery query)
         {
-            var result = await _mediator.Send(new GetPublicAssetsQuery());
+            var result = await _mediator.Send(query);
             return Result(result);
         }
 
@@ -48,9 +48,9 @@ namespace KooliProjekt.WebAPI.Controllers
         // --- PORTFELLID ---
 
         [HttpGet("portfolios")]
-        public async Task<IActionResult> GetMyPortfolios()
+        public async Task<IActionResult> GetMyPortfolios([FromQuery] GetMyPortfoliosQuery query)
         {
-            var result = await _mediator.Send(new GetMyPortfoliosQuery());
+            var result = await _mediator.Send(query);
             return Result(result);
         }
 
@@ -64,13 +64,12 @@ namespace KooliProjekt.WebAPI.Controllers
         // --- TEHINGUD JA KIIRTOIMING ---
 
         [HttpGet("transactions")]
-        public async Task<IActionResult> GetMyTransactions([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        public async Task<IActionResult> GetMyTransactions([FromQuery] GetMyTransactionsQuery query)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-            var query = new GetMyTransactionsQuery(userId, page, pageSize);
+            query.UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
             var result = await _mediator.Send(query);
-            return Ok(result);
+            return Result(result);
         }
 
         [HttpPost("trading/buy")]

@@ -35,9 +35,9 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> List()
+        public async Task<IActionResult> List([FromQuery] GetCashFlowListQuery query)
         {
-            var result = await _mediator.Send(new GetCashFlowListQuery());
+            var result = await _mediator.Send(query);
             return Ok(result);
         }
 
